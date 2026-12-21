@@ -1,0 +1,56 @@
+<!doctype html><html lang="pt-BR"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Inteira • Monitor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4ee;color:#19251f;font:16px/1.5 system-ui}header,main{max-width:1110px;margin:auto;padding:26px 5%}header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{font-size:27px;letter-spacing:-1.6px}small,label{font-size:13px;font-weight:600}h1{font-size:clamp(32px,5vw,57px);line-height:1.05;letter-spacing:-.05em;margin:20px 0}h2{letter-spacing:-.04em;margin:0 0 14px}p{max-width:60ch}article{background:white;padding:clamp(18px,4vw,36px);border-radius:22px;margin:12px 0}button,input{font:inherit;border-radius:10px;padding:12px 16px}button{background:#20342a;color:white;border:none;font-weight:650;cursor:pointer}button:disabled{opacity:.45;cursor:default}input:not([type=checkbox]){display:block;width:100%;margin:5px 0 16px;border:1px solid #bbc4bc}nav{display:flex;gap:6px;overflow:auto}nav button{background:none;color:inherit;font-size:14px;white-space:nowrap}.on,.lime{background:#dafa65;color:#1c2a21}.dark{background:#152c22;color:white}.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:center}canvas{width:100%;border-radius:14px;display:block}footer{font-size:13px;padding:15px 0;color:#52605b}b{font-size:34px}hr{border:0;border-top:1px solid #ddd}#err{color:#982500} @media(max-width:680px){.grid{grid-template-columns:1fr}header,main{padding:18px 5%}}
+</style>
+<header><strong>inteira. <small style="letter-spacing:1px">MONITOR</small></strong><small id=status></small></header>
+<main><nav></nav><div id=screen></div><p id=err role=alert></p><footer>Ambiente local de demonstração • Use dados fictícios. Nada é enviado. Recarregar reinicia o teste.</footer></main>
+<script>
+const $=id=>document.getElementById(id), view=$('screen'), money=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+let brand='',rows=[],draft=null,approved=false,queued=false
+function go(i){
+ $('err').textContent=''
+ document.querySelector('nav').innerHTML=brand?['Fontes','Resumo','Estúdio','Aprovação'].map((n,j)=>'<button class="'+(i==j+1?'on':'')+'" onclick="go('+(j+1)+')">'+n+'</button>').join(''):''
+ $('status').textContent=brand?brand+' • Dia 1 de 7 · Simulação':'Demonstração • R$ 790/mês'
+ if(!i)view.innerHTML=`<article class=dark><small style="color:#dafa65">PLANO MONITOR / 7 DIAS GRÁTIS</small><h1>Quem ainda espera<br>uma resposta?</h1><p>Encontre propostas paradas, consulte o resumo do dia e prepare sua próxima campanha.</p></article><article><form onsubmit="event.preventDefault();brand=$('brand').value.trim();if(brand)go(1)"><label>Nome da empresa<input id=brand required maxlength=30 placeholder="Ex. Estúdio Aurora"></label><button>Simular início do teste →</button></form><p>Sem cartão ou cobrança. Verba de mídia à parte.</p></article>`
+ if(i==1)view.innerHTML=`<article><h2>Importe uma carteira de teste</h2><p>Use a amostra ou carregue um CSV com quatro colunas separadas por ponto e vírgula. Cada linha representa uma oportunidade. Horas indica o tempo desde o último contato.</p><button onclick="sample()">Usar amostra</button> <button onclick="csv()">Baixar CSV modelo</button><input type=file id=file accept=".csv" onchange="readFile(this.files[0])"></article><article><h2>Conexões previstas</h2>WhatsApp Business · CRM · ERP · Drive · Meta Ads · Google Ads · TikTok Ads<p>Conexão direta indisponível nesta versão.</p></article>`
+ if(i==2){
+ let open=rows.filter(r=>r[1]=='aberta'),late=open.filter(r=>r[3]>=24).sort((a,b)=>b[3]-a[3])
+ view.innerHTML=`<article class=dark><small>RESUMO DIÁRIO / CARTEIRA IMPORTADA</small><h1>${late.length} para revisar</h1><div class=line><div>Abertas<br><b>${open.length}</b></div><div>Valor em revisão<br><b>${money(late.reduce((s,r)=>s+r[2],0))}</b></div></div><p>Oportunidades abertas há 24 horas ou mais sem novo contato registrado. O valor não representa perda confirmada.</p></article><article><h2>Prioridades</h2><div id=list></div><button onclick="go(3)">Criar campanha →</button></article>`
+ $('list').innerText=late.map(r=>r[0]+' · '+r[3]+' h · '+money(r[2])).join('\n')||'Nenhuma pendência identificada.';$('list').style.marginBottom='20px'
+ }
+ if(i==3){
+ view.innerHTML=`<article class=grid><form id=form><h2>Crie uma peça</h2><small>Modelo gráfico local · 1080 × 1350</small><label>Título<input id=title maxlength=55 required></label><label>Chamada<input id=cta maxlength=25 required></label><label>Destino HTTPS<input type=url pattern="https://.+" id=url required></label><label>Orçamento total em R$<input id=cost type=number min=1 step=.01 required></label><button>Gerar rascunho →</button></form><canvas id=art width=1080 height=1350></canvas></article>`
+ let d=draft||['Vamos retomar seu projeto?','Fale com a equipe','https://example.org',100]
+ let fields=['title','cta','url','cost'].map($);fields.forEach((f,j)=>f.value=d[j]);draw(...d)
+ $('form').oninput=()=>draw(...fields.map(f=>f.value))
+ $('form').onsubmit=e=>{e.preventDefault();draft=fields.map(f=>String(f.value).trim());if(draft.includes(''))return;approved=queued=false;go(4)}
+ }
+ if(i==4){
+ if(!draft){view.innerHTML='<article>Crie um rascunho no Estúdio.</article>';return}
+ view.innerHTML=`<article class=grid><canvas id=art width=1080 height=1350></canvas><div style="overflow-wrap:anywhere"><h2>Revisar campanha</h2><p id=details></p><button onclick="download()">Baixar PNG</button><hr><p>Meta Ads · Feed · Público demonstrativo · 7 dias</p><label><input type=checkbox id=ok> Aprovo essa versão e o orçamento simulado.</label><p><button id=publish disabled>Simular publicação</button></p><b id=result style="font-size:16px"></b></div></article>`
+ draw(...draft);$('details').textContent=draft[2]+' • '+money(+draft[3]);$('ok').checked=approved;$('ok').disabled=queued;$('ok').onchange=()=>{approved=$('ok').checked;$('publish').disabled=!approved};$('publish').disabled=!approved||queued
+ $('publish').onclick=()=>{if(approved&&!queued){queued=true;go(4)}};if(queued)$('result').textContent='Simulação concluída. Nenhuma campanha foi enviada.'
+ }
+}
+const example='id;status;valor;horas\nA01;aberta;2500;48\nA02;ganha;1200;60\nA03;aberta;890;24\nA04;aberta;900;3'
+function sample(){parse(example)}
+function csv(){let a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(example);a.download='modelo.csv';a.click()}
+async function readFile(f){if(!f)return;if(f.size>500000){$('err').textContent='Limite de 500 kB';return}parse(await f.text())}
+function parse(s){
+ let [h,...lines]=s.trim().split(/\r?\n/),ids=new Set(),data=[]
+ if(h!='id;status;valor;horas'||!lines.length)return $('err').textContent='Revise o cabeçalho e as linhas conforme o modelo.'
+ for(let l of lines){let [id,status,v,t,...rest]=l.split(';')
+ if(rest.length||!/^[-\w]{1,30}$/.test(id)||ids.has(id)||!['aberta','ganha','perdida'].includes(status)||!/^\d{1,10}([.,]\d{1,2})?$/.test(v)||!/^\d{1,6}$/.test(t))return $('err').textContent='Dados inválidos ou ID duplicado na linha '+(data.length+2)
+ ids.add(id);data.push([id,status,+v.replace(',','.'),+t])}
+ rows=data;go(2)
+}
+function draw(title,cta){
+ let c=$('art').getContext('2d');c.fillStyle='#112e26';c.fillRect(0,0,1080,1350);c.lineWidth=4;c.strokeStyle='#badd58'
+ for(let i=0;i<16;i++){c.beginPath();c.arc(970,130,120+18*i,0,7);c.stroke()}
+ c.fillStyle='white';c.font='bold 50px sans-serif';c.fillText(brand,70,112,500);c.font='bold 100px sans-serif'
+ let line='',y=610;for(let w of title.split(' ')){if(line&&c.measureText(line+' '+w).width>940){c.fillText(line,70,y,940);line='';y+=112}line=(line+' '+w).trim()}c.fillText(line,70,y,940)
+ c.fillStyle='#dafa65';c.fillRect(70,1130,940,135);c.fillStyle='#112e26';c.font='bold 53px sans-serif';c.fillText(cta,110,1216,850)
+}
+function download(){let a=document.createElement('a');a.download='campanha.png';a.href=$('art').toDataURL();a.click()}
+go(0)
+</script></html>
